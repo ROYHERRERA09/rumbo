@@ -1,0 +1,15 @@
+{
+  "name": "Rumbo planificador de vida",
+  "short_name": "Rumbo",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b3a5b",
+  "theme_color": "#0b3a5b",
+  "icons": [
+    {
+      "src": "icono.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
