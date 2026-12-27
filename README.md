@@ -1,2 +1,2 @@
 # rumbo
-Agenda
+Agenda y planificador de vida
