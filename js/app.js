@@ -36,6 +36,7 @@ const guardaLocal=()=>{if(!ls.s('rumbo-datos',[...docs]))toast('Este navegador n
 async function abrir(){
  const c=window.claude;let u=null;
  if(c?.use){try{c.use('dictation').then(d=>{if(d){DC.api(d);if(listo)mics($('#main'))}},()=>{});c.use('sample').then(m=>{IA=m},()=>{});const[a,b,x,y]=await Promise.all([c.use('db'),c.use('user'),c.use('assets'),c.use('downloads')]);db=a;assets=x;dl=y;u=b&&await b.id()}catch{}}
+ if(window.nube&&!c?.use){u=await nube.entrar();if(u){db={collection:()=>nube.col()};nube.onError=x=>toast(x==='permission-denied'?'La nube rechazó un cambio. Sal y vuelve a entrar.':'Un cambio no se pudo subir a la nube.',['Cerrar',()=>{}]);nube.onEstado=()=>{const e=$('#nbs');if(e)e.textContent=nbTxt()}}}
  if(!db||!u){local=true;docs=new Map(ls.g('rumbo-datos')||[]);index();listo=true;return ir()}
  col=db.collection('data/users/'+u);
  const t=setTimeout(()=>{$('#msg').innerHTML='<div class="note w"><div>Tus datos tardan en llegar. Revisa la conexión; la página seguirá intentándolo.</div></div>'},1e4);
@@ -48,6 +49,8 @@ async function abrir(){
   if(!listo){listo=true;ir()}else if(cambia&&!$('#main').contains(document.activeElement?.closest?.('input,textarea')))pinta()
  },()=>{clearTimeout(t);$('#msg').innerHTML='<div class="note w"><div>Se perdió la conexión con tus datos. Recarga la página para seguir.</div></div>'})
 }
+const nbTxt=()=>({'al-dia':'Todo sincronizado.',pendiente:'Subiendo cambios…',sinred:'Sin conexión. Los cambios se subirán al volver.'}[nube.estado]||'Conectando…');
+const previos=()=>window.nube?.user&&!ls.g('rumbo-no-subir')&&(ls.g('rumbo-datos')||[]).flatMap(([,b])=>Object.values(b.i||{}));
 const de=(k,f)=>[...items.values()].filter(o=>o.k===k&&(!f||f(o)));
 const dia=s=>items.get('dia-'+s)||{id:'dia-'+s,k:'dia',fecha:s};
 const setDia=(s,o)=>put({...dia(s),...o});
@@ -97,7 +100,7 @@ function abre(k,o={}){
   if(t==='s')return`<label for="${id}">${l}<select id="${id}" name="${c}">${(v&&!op.includes(v)?[v,...op]:op).map(x=>`<option${x===v?' selected':''}>${E(x)}</option>`).join('')}</select></label>`;
   if(t==='a'||t==='A')return`<label for="${id}">${l}<textarea id="${id}" name="${c}"${t==='A'?' required rows="6"':''}>${E(v)}</textarea></label>`;
   if(t==='b')return`<label class="cb"><input type="checkbox" id="${id}" name="${c}"${v?' checked':''}>${l}</label>`;
-  if(t==='img')return assets||local?`<label for="${id}">${l}${v?' (elige otra para cambiarla)':' (opcional)'}<input type="file" accept="image/*" id="${id}" name="${c}"></label>`:'';
+  if(t==='img')return assets||local||window.nube?.user?`<label for="${id}">${l}${v?' (elige otra para cambiarla)':' (opcional)'}<input type="file" accept="image/*" id="${id}" name="${c}"></label>`:'';
   const ty={d:'date','d?':'date',n:'number','n?':'number',time:'time'}[t]||'text';
   return`<label for="${id}">${l}<input type="${ty}" id="${id}" name="${c}" value="${E(v)}"${t==='t'||t==='d'||t==='n'?' required':''}${ty==='number'?' step="any" min="0" inputmode="decimal"':' autocomplete="off"'}></label>`}).join('')}
   <div class="row sp"><span>${nuevo?'':'<button type="button" class="b d" data-a="borra:'+o.id+'">Eliminar</button>'}</span><span class="row"><button type="button" class="b" data-a="cierra">Cancelar</button><button class="b p" id="fok">Guardar</button></span></div></form>`;
@@ -108,7 +111,7 @@ async function guardaForm(){
  for(const[c,,t='t']of K[k][1]){const e=F.elements[c];if(!e)continue;
   if(t==='b')n[c]=e.checked;
   else if(t==='img'){if(e.files[0])try{const cv=await achica(e.files[0]);
-    if(assets){const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));n.img='/_blob/'+(await assets.upload(bl)).id}else n.img=cv.toDataURL('image/jpeg',.7)}catch(x){toast('No se pudo subir la imagen; el resto se guardó')}}
+    if(assets){const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));n.img='/_blob/'+(await assets.upload(bl)).id}else{let c=.7;do{n.img=cv.toDataURL('image/jpeg',c);c-=.15}while(n.img.length>7e5&&c>.1)}}catch(x){toast('No se pudo subir la imagen; el resto se guardó')}}
   else n[c]=t[0]==='n'?(e.value===''?'':+e.value):e.value.trim()}
  if(k==='prio'&&!n.ym)n.ym=ym(S.d);if(k==='idea'||k==='nota')n.at=Date.now();
  if(k==='proyecto'&&!n.subs)n.subs=[];if(k==='viaje'&&!n.subs)n.subs=[];
@@ -314,9 +317,10 @@ V['mas-guia']=()=>hd('Guía rápida')+`<div class="gd"><p>Todo gira alrededor de
 <h3>Atajos</h3><p>Ctrl o Cmd + K busca en todo. Ctrl o Cmd + J cambia entre claro y oscuro. N abre Añadir. Esc cierra.</p>
 <h3>Todas las secciones</h3><p>Están en el menú de la izquierda. El botón de tres líneas lo oculta o lo muestra; en el teléfono, lo abre. Si no usas alguna, quítala en Ajustes.</p>
 <h3>Si vienes de Aurora</h3><p>Exporta allí una copia y ábrela aquí con Importar, en Ajustes. Pasan tareas, eventos, hábitos, dinero, notas y todo lo demás. Repetir la importación no duplica nada.</p>
-<h3>Dónde están tus datos</h3><p>${local?'En este navegador. Si borras sus datos o cambias de equipo, se pierden: exporta una copia a menudo.':'En tu espacio privado de esta página, ligado a tu cuenta de Claude. Los ves desde cualquier equipo donde entres. Si compartes la página, cada persona tiene su propio planificador y no ve el tuyo.'} En Ajustes puedes exportar e importar una copia${local?'':'; las fotos del tablero de visión no van en ella'}.</p></div>`;
+<h3>Dónde están tus datos</h3><p>${local?'En este navegador. Si borras sus datos o cambias de equipo, se pierden: exporta una copia a menudo.':window.nube?.user?'En tu cuenta de Rumbo, guardada en Firebase, un servicio de Google. Los ves en cualquier equipo donde entres con tu correo. Otras cuentas no pueden verlos; quien administra esta página sí podría. Sin conexión puedes seguir anotando y se sube después.':'En tu espacio privado de esta página, ligado a tu cuenta de Claude. Los ves desde cualquier equipo donde entres. Si compartes la página, cada persona tiene su propio planificador y no ve el tuyo.'} En Ajustes puedes exportar e importar una copia${local||window.nube?.user?'':'; las fotos del tablero de visión no van en ella'}.</p></div>`;
 const PAL=[['Carta náutica','#0b3a5b','#f3d489','#c2176b'],['Selva','#11463a','#f2cd8b','#c2410f'],['Coral','#8a2c38','#f8d8b4','#0d7583'],['Ciruela','#46234a','#f2cf9d','#c23a52'],['Grafito','#23292e','#d5dde1','#c5381f'],['Terracota','#7a3f2b','#f4d9b0','#4d7a4a']];
 V['mas-ajustes']=()=>{const c=cfg(),nej=[...items.values()].filter(o=>o.ej).length;return hd('Ajustes')+`<div class="g">${sec('Colores',`<div class="pal">${PAL.map(([n,...x],i)=>`<button data-a="pal:${i}" aria-pressed="${c.pal===i}"><span style="display:flex;border-radius:4px;overflow:hidden">${x.map(q=>`<i style="background:${q}"></i>`).join('')}</span>${n}</button>`).join('')}</div><div class="row" style="margin-top:14px">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro']].map(([k,n])=>`<button class="b" data-a="tema:${k}" aria-pressed="${c.tema===k}" ${c.tema===k?'style="border-color:currentColor"':''}>${n}</button>`).join('')}</div>`)}
+${window.nube?sec('Tu cuenta',nube.user?`<p style="overflow-wrap:anywhere"><b>${E(nube.user.correo)}</b></p><p id="nbs" class="mu" role="status">${nbTxt()}</p><button class="b" style="margin-top:10px" data-a="salir">Cerrar sesión</button>`:'<p>Estás sin cuenta: tus datos viven solo en este navegador.</p><button class="b" style="margin-top:10px" data-a="cuenta">Entrar o crear cuenta</button>'):''}
 ${sec('Preferencias',`<div class="fo"><div class="two"><label for="aj-mon">Moneda<input id="aj-mon" data-aj="mon" maxlength="4" value="${E(c.mon)}"></label><label for="aj-sem">La semana empieza<select id="aj-sem" data-aj="sem" style="width:100%"><option value="0"${c.sem?'':' selected'}>Domingo</option><option value="1"${c.sem?' selected':''}>Lunes</option></select></label><label for="aj-vasos">Vasos al día<input type="number" min="1" max="20" id="aj-vasos" data-aj="vasos" value="${c.vasos}"></label><label for="aj-pasos">Pasos al día<input type="number" min="500" step="500" id="aj-pasos" data-aj="pasos" value="${c.pasos}"></label><label for="aj-horas">Horas de sueño<input type="number" min="1" max="14" step=".5" id="aj-horas" data-aj="horas" value="${c.horas}"></label></div></div>`)}
 ${sec('Tus datos',`<div class="row"><button class="b" data-a="exp">Exportar copia</button><button class="b" data-a="imp">Importar copia</button>${window.claude?.use?'':'<button class="b" data-a="impr">Imprimir o PDF</button>'}</div><div class="row" style="margin-top:10px">${nej?`<button class="b" data-a="sinej">Quitar ejemplos (${nej})</button>`:'<button class="b" data-a="ej">Cargar ejemplos</button>'}<button class="b d" data-a="todo">${S.conf?'Sí, borrar todo para siempre':'Borrar todo'}</button>${S.conf?'<button class="b" data-a="nob">No</button>':''}</div><p class="mu" style="margin-top:10px">Importar añade la copia a lo que ya tienes y reemplaza lo repetido. También acepta copias de Aurora, en inglés o en español.</p>`)}
 ${sec('Secciones visibles',`<div style="columns:2 150px">${LA.flatMap(g=>g[1]).filter(x=>!['mas-ajustes','hoy','@buscar'].includes(x[0])).map(([v,n])=>`<label class="cb" style="break-inside:avoid;font-weight:400"><input type="checkbox" data-oc="${v}"${c.oc.includes(v)?'':' checked'}>${n}</label>`).join('')}</div>`,'wide')}</div>`};
@@ -337,7 +341,8 @@ function pinta(){if(!listo)return;const c=cfg(),[,...p]=PAL[c.pal]||PAL[0];['--d
  lado();
  $('#hero').innerHTML=S.v==='hoy'?heroe():'';
  const nej=[...items.values()].some(o=>o.ej),va=![...items.values()].some(o=>o.k!=='ajustes');
- $('#msg').innerHTML=S.v!=='hoy'?'':va?`<div class="note w"><div><b>Tu planificador está en blanco.</b><span class="row"><button class="b" data-a="new:tarea">Crear mi primera tarea</button><button class="b" data-a="ej">Verlo con ejemplos</button></span></div></div>`:nej?`<div class="note w"><div>Estás viendo datos de ejemplo mezclados con los tuyos.<button class="b" data-a="sinej">Quitar ejemplos</button></div></div>`:local&&!ls.g('rumbo-av')?`<div class="note w"><div>Aquí tus datos se guardan solo en este navegador. Exporta una copia de vez en cuando.<button class="b" data-a="av">Entendido</button></div></div>`:'';
+ const pv=S.v==='hoy'&&previos();
+ $('#msg').innerHTML=S.v!=='hoy'?'':pv?.length?`<div class="note w"><div>Este navegador tiene datos de antes de crear tu cuenta (${pv.length}).<span class="row"><button class="b" data-a="subir">Pasarlos a mi cuenta</button><button class="b" data-a="nosubir">No, gracias</button></span></div></div>`:va?`<div class="note w"><div><b>Tu planificador está en blanco.</b><span class="row"><button class="b" data-a="new:tarea">Crear mi primera tarea</button><button class="b" data-a="ej">Verlo con ejemplos</button></span></div></div>`:nej?`<div class="note w"><div>Estás viendo datos de ejemplo mezclados con los tuyos.<button class="b" data-a="sinej">Quitar ejemplos</button></div></div>`:local&&!ls.g('rumbo-av')?`<div class="note w"><div>Aquí tus datos se guardan solo en este navegador. Exporta una copia de vez en cuando.<button class="b" data-a="av">Entendido</button></div></div>`:'';
  $('#main').innerHTML=V[S.v]();mics($('#main'));
  const f=ki?document.getElementById(ki):ka?document.querySelector(`[data-a="${CSS.escape(ka)}"]`):0;f&&f.focus({preventScroll:true})}
 function ir(v){v=v||location.hash.slice(1);if(!V[v])v='hoy';const ca=v!==S.v;S.v=v;S.conf=0;if(location.hash.slice(1)!==v)try{history.replaceState(null,'','#'+v)}catch{}pinta();
@@ -349,7 +354,11 @@ const A={
 ir:v=>ir(v),hoy(){S.d=hoy();pinta()},mv(u,n){n=+n;S.d=u==='d'?add(S.d,n):u==='s'?add(S.d,7*n):addM(S.d,n*{m:1,q:3,y:12}[u]);pinta()},
 sel(d){S.d=d;pinta()},irmes(d){S.d=d;ir('calendario-mes')},abredia(d){S.d=d;ir('hoy')},
 new(k,x){const o={};if(k==='tarea'&&x)o.fecha=x;if(k==='meta'&&x)o.mes=cap(MES[+S.d.slice(5,7)-1]);D.close();abre(k,o)},
-ed(id){const o=items.get(id);o&&abre(o.k,o)},cierra(){D.close()},
+ed(id){const o=items.get(id);o&&abre(o.k,o)},cierra(){D.close()},cuenta(){nube.conCuenta()},
+async salir(){toast('Cerrando sesión…');if(!await nube.salir())toast('Hay cambios sin subir. Conéctate a internet y vuelve a intentarlo.',['Cerrar',()=>{}])},
+nosubir(){ls.s('rumbo-no-subir',1);pinta()},
+async subir(){for(const o of previos()){const y=items.get(o.id);if(!y)put(o,1);else if(o.k==='dia')put({...o,...y,hab:{...o.hab,...y.hab}},1)}pinta();toast('Pasando tus datos…');
+ if(await nube.esperaCambios(20000)){try{localStorage.removeItem('rumbo-datos')}catch{}pinta();toast('Listo: ya están en tu cuenta')}else toast('Se subirán cuando haya conexión',['Cerrar',()=>{}])},
 mic(id){const t=document.getElementById(id);t&&DC.empieza(t)},dicpara(){DC.para()},dictar(){dictaH();if(DC.ok)DC.empieza($('#dictado'))},dicvuelve(){dictaH(prop.txt)},comoideas(){const m=IA;IA=null;organiza();IA=m},
 dicok(){const l=prop.filter((_,i)=>$('#pv'+i).checked),ids=[],antes=new Map();for(const x of l){if(x.k!=='dia'){ids.push(put(x).id);continue}
  const d=dia(x.fecha);if(!antes.has(x.fecha))antes.set(x.fecha,items.get('dia-'+x.fecha));const o={};for(const c of['mood','sueno','pasos'])if(x[c])o[c]=x[c];if(x.agua)o.agua=N(d.agua)+x.agua;if(x.nota)o.nota=[d.nota,x.nota].filter(Boolean).join('\n');if(x.habitos)o.hab={...d.hab,...Object.fromEntries(x.habitos.map(i=>[i,1]))};setDia(x.fecha,o)}
