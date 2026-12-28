@@ -1,8 +1,8 @@
 body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 
 :root{color-scheme:light dark;--deep:#0b3a5b;--buff:#f3d489;--a:#c2176b;
---bg:light-dark(#fff,color-mix(in srgb,var(--deep) 26%,#090c0f));--ink:light-dark(#10202b,#eaf0f3);--mut:light-dark(#51626d,#a3b3bd);
---line:light-dark(#cfd8dd,#33454f);--soft:light-dark(color-mix(in srgb,var(--buff) 26%,#fff),color-mix(in srgb,var(--deep) 55%,#0d1216));
+--bg:light-dark(var(--cl,#fff),color-mix(in srgb,var(--deep) 26%,#090c0f));--ink:light-dark(#10202b,#eaf0f3);--mut:light-dark(#51626d,#a3b3bd);
+--line:light-dark(#cfd8dd,#33454f);--soft:light-dark(var(--sl,color-mix(in srgb,var(--buff) 26%,#fff)),color-mix(in srgb,var(--deep) 55%,#0d1216));
 --field:light-dark(var(--deep),color-mix(in srgb,var(--deep) 72%,#000));--ac:light-dark(var(--a),color-mix(in srgb,var(--a) 50%,#fff));
 --m1:#b3322c;--m2:#e08a3c;--m3:#d9bf4f;--m4:#7bb395;--m5:#1f7f70}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -97,6 +97,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 #dic{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:10;width:min(560px,calc(100vw - 24px));background:#0a2234;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15px}#dic span{flex:1;overflow-wrap:anywhere}#dic i{width:12px;height:12px;border-radius:50%;background:#ff4d6d;flex:none}#dic .b{border-color:#ffffff88}
 @media(prefers-reduced-motion:no-preference){#dic i{animation:la 1.2s infinite alternate}@keyframes la{to{opacity:.25}}}
 .pv{display:flex;gap:12px;align-items:flex-start;font-weight:400;padding:10px 0;border-bottom:1px solid var(--line)}.pv b{display:block}
+#lado,.la,.pie{background:light-dark(var(--ll,var(--bg)),var(--bg))!important}
 #ct{container:ct/inline-size;min-width:0}#lado{display:none}
 .la{display:flex;flex-direction:column;min-height:100%}.la>.mark path:first-of-type{fill:var(--a)}.la>.mark{padding:18px 16px 14px;margin:0;border-bottom:1px solid var(--line)}.la nav{flex:1;padding:6px 10px 18px}
 .la h3{font-size:14px;color:var(--mut);padding:18px 8px 4px;font-weight:650}.la nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 10px;border-radius:7px;font-weight:550;font-size:15.5px}
