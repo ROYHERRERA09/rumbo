@@ -4,6 +4,10 @@
 const CFG={apiKey:'AIzaSyC-StY3vody60Ymn4p7xB_7f45YWbpV-kQ',authDomain:'rumbo-ac613.firebaseapp.com',projectId:'rumbo-ac613',storageBucket:'rumbo-ac613.firebasestorage.app',messagingSenderId:'674838862896',appId:'1:674838862896:web:07c941a3aeb8fb415ae1f5'};
 const web=/^https?:$/.test(location.protocol);
 if(web&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Botón para instalar: aparece solo cuando el navegador lo permite */
+let inst=null;const verInst=()=>{for(const b of document.querySelectorAll('[data-inst]'))b.hidden=!inst};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;verInst()});addEventListener('appinstalled',()=>{inst=null;verInst()});
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-inst]')&&inst){inst.prompt();inst=null;verInst()}});
 const leer=k=>{try{return localStorage.getItem(k)}catch{return null}},poner=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
 if(web&&window.firebase){
 firebase.initializeApp(CFG);
@@ -14,7 +18,7 @@ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function cambios(a,b,ruta,out){
  for(const k of Object.keys(b)){const x=a?.[k],y=b[k];if(obj(y)&&(obj(x)||Object.keys(y).length))cambios(obj(x)?x:{},y,[...ruta,k],out);else if(JSON.stringify(x)!==JSON.stringify(y))out.push([[...ruta,k],y])}
  for(const k of Object.keys(a||{}))if(!(k in b))out.push([[...ruta,k],FieldValue.delete()]);return out}
-const N={user:null,estado:'',onEstado:()=>{},onError:()=>{},
+const N={verInst,user:null,estado:'',onEstado:()=>{},onError:()=>{},
  esperaCambios:ms=>Promise.race([fs.waitForPendingWrites().then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),ms))]),
  async salir(){if(!await N.esperaCambios(6000))return false;await auth.signOut();try{await fs.terminate();await fs.clearPersistence()}catch{}location.reload();return true},
  conCuenta(){poner('rumbo-sin-cuenta',null);location.reload()},
@@ -32,7 +36,7 @@ function pantalla(fin){let nueva=false;const d=document.createElement('div');d.i
  const pinta=(correo='')=>{d.innerHTML=`<form id="fac"><p class="ma">Rumbo</p><h1>${nueva?'Crea tu cuenta':'Entra en tu cuenta'}</h1><p>${nueva?'Con ella verás lo mismo en tu computadora y en tu celular.':'Tu planificador, igual en todos tus equipos.'}</p>
  <label for="ac-c">Correo<input id="ac-c" type="email" autocomplete="email" required></label><label for="ac-p">Contraseña${nueva?' (8 caracteres o más)':''}<input id="ac-p" type="password" autocomplete="${nueva?'new':'current'}-password" minlength="${nueva?8:1}" required></label>
  <p id="ac-m" role="status"></p><button class="b p" id="ac-ok">${nueva?'Crear cuenta':'Entrar'}</button><button type="button" class="b" id="ac-x">${nueva?'Ya tengo cuenta':'Crear una cuenta'}</button>${nueva?'':'<button type="button" class="lk" id="ac-o">Olvidé mi contraseña</button>'}
- ${nueva?'<p class="pq">Lo que anotes se guarda en Firebase, un servicio de Google. Otras cuentas no pueden verlo, pero quien administra esta página sí podría. No uses la contraseña de tu correo.</p>':''}<button type="button" class="lk" id="ac-s">Usar sin cuenta, solo en este navegador</button></form>`;
+ ${nueva?'<p class="pq">Lo que anotes se guarda en Firebase, un servicio de Google. Otras cuentas no pueden verlo, pero quien administra esta página sí podría. No uses la contraseña de tu correo.</p>':''}<button type="button" class="lk" id="ac-s">Usar sin cuenta, solo en este navegador</button><button type="button" class="b" data-inst hidden>Instalar Rumbo en este equipo</button></form>`;verInst();
   const q=s=>d.querySelector(s),di=m=>q('#ac-m').textContent=m;q('#ac-c').value=correo;
   q('#ac-x').onclick=()=>{nueva=!nueva;pinta(q('#ac-c').value)};q('#ac-s').onclick=()=>{poner('rumbo-sin-cuenta','1');d.remove();fin(null)};
   if(!nueva)q('#ac-o').onclick=async()=>{const c=q('#ac-c').value.trim();if(!c)return di('Escribe tu correo arriba y vuelve a pulsar.');try{await auth.sendPasswordResetEmail(c);di('Si ese correo tiene cuenta, te llegará un enlace para cambiar la contraseña. Mira también en spam.')}catch(e){di(MSG[e.code]||'No se pudo enviar el correo.')}};
