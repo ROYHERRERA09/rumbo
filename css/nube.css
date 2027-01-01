@@ -1,4 +1,4 @@
 /* Pantalla de entrada */
 #acceso{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--field);padding:max(24px,env(safe-area-inset-top,0px)) 16px 24px;display:grid;place-items:center}
-#acceso form{width:min(420px,100%);background:var(--bg);color:var(--ink);border-radius:12px;padding:28px 24px;display:grid;gap:14px}
-#acceso h1{font-size:30px}#acceso .ma{font-weight:800;font-stretch:120%;font-size:19px;color:var(--ac)}#acceso .lk{justify-content:center}#acceso .pq{font-size:14px;color:var(--mut)}#acceso #ac-m:empty{display:none}#acceso #ac-m{font-weight:600}
+#acceso form{width:min(420px,100%);background:var(--bg);color:var(--ink);border-radius:12px;padding:32px 24px;display:grid;gap:16px}
+#acceso h1{font-size:32px}#acceso .ma{font-weight:800;font-stretch:120%;font-size:20px;color:var(--ac)}#acceso .lk{justify-content:center}#acceso .pq{font-size:14px;color:var(--mut)}#acceso #ac-m:empty{display:none}#acceso #ac-m{font-weight:600}
